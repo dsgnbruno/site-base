@@ -1,0 +1,46 @@
+{
+  "name": "@brunofaria/site-base",
+  "version": "0.1.0",
+  "description": "Base dos sites de clientes: leitura do conteúdo, Markdown seguro e SEO.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dsgnbruno/site-base.git"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "exports": {
+    "./tipos": "./src/tipos.ts",
+    "./carregar": "./src/carregar.ts",
+    "./markdown": "./src/markdown.ts",
+    "./seo": "./src/seo.ts",
+    "./rotas": "./src/rotas.ts",
+    "./componentes/*": "./componentes/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "componentes",
+    "paginas",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "vitest run",
+    "tipos": "tsc --noEmit"
+  },
+  "dependencies": {
+    "markdown-it": "14.3.3"
+  },
+  "peerDependencies": {
+    "astro": ">=5.18.2 <6"
+  },
+  "devDependencies": {
+    "@types/markdown-it": "14.2.0",
+    "@types/node": "22.20.5",
+    "astro": "5.18.2",
+    "typescript": "6.0.3",
+    "vitest": "4.1.12"
+  }
+}
