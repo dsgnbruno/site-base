@@ -1,18 +1,55 @@
 # @brunofaria/site-base
 
-Base compartilhada dos sites de clientes (Astro). Esta versão (0.1.0) traz a camada de dados: leitura do conteúdo publicado no banco, Markdown seguro, SEO (meta tags e JSON-LD) e rotas estáticas. O código não contém segredos.
+Base compartilhada dos sites de clientes (Astro 5). Traz a camada de dados (leitura do conteúdo publicado no banco, Markdown seguro, SEO) e a camada de páginas (layout, blog, sitemap, `robots.txt`, `llms.txt`, capas, rastreador de visitas e páginas removidas com 410). O código não contém segredos.
 
 ## Instalação
 
-No `package.json` do site (projeto Astro 5):
+No `package.json` do site (projeto Astro 5, Node 20.19 ou superior):
 
 ```json
 "dependencies": {
-  "@brunofaria/site-base": "github:dsgnbruno/site-base#v0.1.0"
+  "@brunofaria/site-base": "github:dsgnbruno/site-base#v0.2.0",
+  "@astrojs/vercel": "9.0.5",
+  "astro": "5.18.2"
 }
 ```
 
-O repositório é público, então a Vercel instala sem token. Os arquivos `.ts` são consumidos direto pelo Astro/Vite (não há etapa de build do pacote). Requer Node 20.19 ou superior.
+O repositório é público, então a Vercel instala sem token. O pacote é distribuído como fonte (`.ts` e `.astro`); a integração `integracaoSiteBase` configura o Vite para compilá-los a partir de `node_modules` (`vite.ssr.noExternal`). Isso foi verificado com o pacote instalado de um tarball (`npm pack`), não só por symlink: veja `testes/build.test.ts`. `@astrojs/vercel` só é necessário no modo de saída `vercel`.
+
+## Como um site usa o pacote
+
+`astro.config.mjs`:
+
+```js
+import { defineConfig } from 'astro/config';
+import vercel from '@astrojs/vercel';
+import { carregarSiteDoAmbiente } from '@brunofaria/site-base/carregar';
+import { integracaoSiteBase } from '@brunofaria/site-base/integracao';
+
+const conteudo = await carregarSiteDoAmbiente(); // lança se o banco falhar: a construção falha
+
+export default defineConfig({
+  site: `https://${conteudo.site.dominio}`,
+  adapter: conteudo.site.modo_saida === 'vercel' ? vercel() : undefined,
+  integrations: [integracaoSiteBase({ conteudo })],
+});
+```
+
+Páginas que o site cria (copie de `exemplo/src/pages/`; cada uma tem poucas linhas):
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `index.astro` | início (página própria do site, usa `<Base>`) |
+| `[...slug].astro` | `PaginaConteudo` + `getStaticPaths` com `caminhosConteudo` (só institucional e serviço local) |
+| `blog/index.astro` | `PaginaBlog` (página 1) |
+| `blog/pagina/[n].astro` | `PaginaBlog` + `caminhosPaginasBlog` (12 posts por página) |
+| `blog/[...slug].astro` | `PaginaPost` + `caminhosPosts` (o slug do post no banco é `blog/{x}`) |
+| `sitemap.xml.ts`, `llms.txt.ts`, `robots.txt.ts` | endpoints que chamam `gerarSitemap`, `gerarLlms`, `gerarRobots` |
+| `capas/[...slug].png.ts` | capa PNG 1200×630 com `pngCapa` (conteúdos sem `capa_url`) |
+
+Nenhuma rota é gerada duas vezes: `[...slug]` não renderiza posts, e o blog só renderiza posts. Páginas feitas no código do site (`personalizada`) não entram em nenhuma rota do pacote; passe os endereços delas em `gerarSitemap(sp, ['/contato'])`.
+
+A página `/410` (`Pagina410`) é injetada pela integração no modo `vercel` e gravada como arquivo `410.html`, com `noindex`.
 
 ## Variáveis de ambiente
 
@@ -23,32 +60,65 @@ O repositório é público, então a Vercel instala sem token. Os arquivos `.ts`
 | `SITE_BUILD_TOKEN` | token do próprio site (no banco só existe o hash SHA-256) |
 | `SITE_CONTEUDO_ARQUIVO` | opcional: caminho de um JSON com o conteúdo; quando definido, nada é lido do banco (testes e construção offline) |
 
-Se a leitura falhar, a função lança `Error('Não foi possível ler o conteúdo do site: <motivo>')` e a construção deve falhar: a Vercel mantém o deploy anterior. Nunca se publica um site com conteúdo vazio por erro.
+Se a leitura falhar, a função lança `Error('Não foi possível ler o conteúdo do site: <motivo>')` e a construção falha: a Vercel mantém o deploy anterior. Nunca se publica um site com conteúdo vazio por erro. Conteúdo que também esteja em `removidos` (ou com `status` diferente de `publicado`) é descartado na leitura.
+
+## Páginas removidas e redirecionamentos (`modo_saida`)
+
+- `vercel`: o site usa `@astrojs/vercel` (estático). No `astro:build:done` a integração acrescenta a `.vercel/output/config.json`, antes de `{"handle":"filesystem"}`, `308` para cada redirecionamento e `410` (`dest: /410.html`) para cada slug removido.
+- `estatico`: nada é alterado. O conteúdo removido simplesmente não é gerado e a URL passa a dar 404.
+
+O Menu é formado pelas páginas institucionais com `no_menu`, pelos links do tema (`tema.links`: `[{ texto, url }]`) e por "Blog" quando há posts. O tema usa `cor_primaria`, `cor_fundo`, `cor_texto`, `cor_destaque`, `fonte_corpo`, `fonte_titulo` e `fonte_url` (só Google Fonts); valores inválidos viram o padrão (o tema vem do banco e nunca vai cru para CSS/SVG).
+
+## Rastreador de visitas
+
+`scriptRastreador(slug, endpoint = 'https://brunofaria.com/api/t')` é um script inline mínimo (sem arquivo externo, sem cookies). Mesmo protocolo de `js/site.js` + `api/t.js` do site do Bruno: `{ s, u, r, us, um, uc, e, v, site }` (sessão em `sessionStorage` `bf_s`, `u` = caminho, `r` = origem do referrer, `e`/`v` = evento e valor), enviado como `text/plain` por `navigator.sendBeacon` (ou `fetch` com `keepalive`). Não roda em `localhost`. Registra também `whatsapp_click`.
 
 ## API
 
 ```ts
 import { carregarSite, carregarSiteDoAmbiente } from '@brunofaria/site-base/carregar';
-import { renderizarMarkdown } from '@brunofaria/site-base/markdown';
-import { metaTags, jsonLdNegocio, jsonLdArtigo, jsonLdFaq, jsonLdBreadcrumb } from '@brunofaria/site-base/seo';
-import { caminhosEstaticos, relacionados } from '@brunofaria/site-base/rotas';
-import type { Site, Conteudo, SitePublicado } from '@brunofaria/site-base/tipos';
+import { siteAtual } from '@brunofaria/site-base/site';               // memoizado por construção
+import { renderizarMarkdown, urlPermitida } from '@brunofaria/site-base/markdown';
+import { metaTags, serializarJsonLd, jsonLdNegocio, jsonLdArtigo, jsonLdFaq, jsonLdBreadcrumb } from '@brunofaria/site-base/seo';
+import { caminhosEstaticos, caminhosConteudo, caminhosPosts, caminhosPaginasBlog, caminhosCapas, paginasDoBlog, relacionados, urlDaCapa } from '@brunofaria/site-base/rotas';
+import { gerarSitemap } from '@brunofaria/site-base/sitemap';
+import { gerarLlms } from '@brunofaria/site-base/llms';
+import { gerarRobots } from '@brunofaria/site-base/robots';
+import { svgCapa, pngCapa } from '@brunofaria/site-base/capa';
+import { integracaoSiteBase, aplicarRotasVercel } from '@brunofaria/site-base/integracao';
+import { scriptRastreador } from '@brunofaria/site-base/rastreador';
+import Base from '@brunofaria/site-base/componentes/Base.astro';  // Cabecalho, Rodape, ChamadaWhatsApp, Faq, ListaPosts, Breadcrumb
+import PaginaConteudo from '@brunofaria/site-base/paginas/PaginaConteudo.astro'; // PaginaBlog, PaginaPost, Pagina410
 ```
 
-- `carregarSite({ supabaseUrl, chavePublica, token, fetch? }): Promise<SitePublicado>`: chama `POST {supabaseUrl}/rest/v1/rpc/site_publicado` com `{ "p_token": token }` (tempo limite de 10 s). Lança em erro de rede, HTTP, JSON inválido ou `site` ausente.
-- `carregarSiteDoAmbiente(env = process.env): Promise<SitePublicado>`: usa `SITE_CONTEUDO_ARQUIVO` ou `SUPABASE_URL` + `SUPABASE_KEY` + `SITE_BUILD_TOKEN`; se faltar algo, lança listando o que falta.
-- `renderizarMarkdown(md): string`: `markdown-it` com `html: false`, `linkify` e `typographer`. Só links http(s), `mailto:`, `tel:`, relativos e `#` viram `<a>`; os demais (como `javascript:`) ficam como texto. Links externos recebem `rel="noopener"` e `target="_blank"`.
-- `metaTags({ titulo, descricao, url, imagem?, tipo, publicadoEm?, site })`: devolve `{ title, meta, canonical }`. Título com no máximo 60 caracteres (`| {site.nome}` quando couber); descrição cortada em 155 no fim de palavra; `canonical` sem barra final e com o domínio do site.
-- `jsonLdNegocio(site)`, `jsonLdArtigo(conteudo, site)`, `jsonLdFaq(faq)` (devolve `null` se vazio), `jsonLdBreadcrumb(itens)`: objetos schema.org.
-- `caminhosEstaticos(sp)`: `{ params: { slug }, props: { conteudo } }[]` para a rota `[...slug]`, sem as páginas `personalizada`.
-- `relacionados(sp, conteudo, n = 3)`: no máximo `n`, nunca o próprio conteúdo. Post: o `relacionado_id` primeiro; serviço: posts que apontam para ele; depois por palavra-chave/serviço.
+- `carregarSite({ supabaseUrl, chavePublica, token, fetch? })`: `POST {supabaseUrl}/rest/v1/rpc/site_publicado` com `{ "p_token": token }` (tempo limite de 10 s). Lança em erro de rede, HTTP, JSON inválido ou `site` ausente.
+- `carregarSiteDoAmbiente(env = process.env)`: usa `SITE_CONTEUDO_ARQUIVO` ou `SUPABASE_URL` + `SUPABASE_KEY` + `SITE_BUILD_TOKEN`.
+- `renderizarMarkdown(md)`: `markdown-it` com `html: false`, `linkify`, `typographer`. Só links http(s), `mailto:`, `tel:`, relativos e `#`; externos com `rel="noopener"` e `target="_blank"`. `#` no corpo vira `h2` (a página já tem o seu `h1`).
+- `metaTags({ titulo, descricao, url, imagem?, tipo, publicadoEm?, site })`: `{ title, meta, canonical }`; título até 60, descrição até 155 (sem a meta quando vazia). **Lança se o site não tem `dominio`.**
+- `serializarJsonLd(obj)`: JSON com `<` escapado; usado em todo `<script type="application/ld+json">`.
+- `caminhosEstaticos(sp, tipos?)`: base das rotas; `caminhosConteudo` (institucional e serviço local), `caminhosPosts` (params sem o `blog/`; lança se o post está fora de `blog/`), `caminhosCapas`, `paginasDoBlog(sp)` (12 por página, mais novos primeiro).
+- `gerarSitemap(sp, extras)`, `gerarLlms(sp)`, `gerarRobots(dominio)`: nunca incluem removidos ou rascunhos.
+- `svgCapa(titulo, tema)`: 1200×630, cores do tema, título em até 3 linhas. `pngCapa(titulo, tema)`: PNG via `sharp`.
+- `integracaoSiteBase({ conteudo })`: ver acima.
+
+## Desempenho (Lighthouse, celular)
+
+`exemplo/` construído em modo `vercel` e servido estático, Lighthouse 13.3.0, Chromium headless:
+
+| Página | Desempenho | SEO | Acessibilidade | Boas práticas |
+| --- | --- | --- | --- | --- |
+| `/` | 100 | 100 | 100 | 96 |
+| `/blog/dica-02/` | 100 | 100 | 100 | 96 |
+| `/implante-dentario-sao-paulo/` | 100 | 100 | 100 | 96 |
+
+(Boas práticas 96: o servidor local de teste não tem `favicon.ico`, o que gera um erro de console.)
 
 ## Desenvolvimento
 
 ```
 npm install
-npm test
+npm test            # unitários + construção do exemplo (empacota, instala do tarball e roda astro build; ~15 s)
 npx tsc --noEmit
 ```
 
-(o `.npmrc` usa `legacy-peer-deps` só para desenvolver este pacote; não afeta quem o instala.)
+O `.npmrc` usa `legacy-peer-deps` só para desenvolver este pacote; não afeta quem o instala. Para rodar o `exemplo/` à mão: `cd exemplo && npm install && SITE_CONTEUDO_ARQUIVO=$PWD/conteudo.json npx astro build` (`conteudo-estatico.json` para o modo `estatico`).

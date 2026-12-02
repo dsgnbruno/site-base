@@ -29,6 +29,11 @@ function cortar(texto: string, max: number): string {
   return base.replace(/[\s,;:.\-–—|]+$/, '');
 }
 
+/** JSON-LD seguro para `<script type="application/ld+json">`: `<` e separadores de linha escapados. */
+export function serializarJsonLd(obj: unknown): string {
+  return JSON.stringify(obj).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+}
+
 export function origemDoSite(site: Site): string {
   const d = (site.dominio ?? '').trim().replace(/^https?:\/\//i, '').replace(/\/+$/, '');
   return d ? `https://${d}` : '';
@@ -45,6 +50,9 @@ export function urlAbsoluta(site: Site, urlOuCaminho: string): string {
 }
 
 export function metaTags(c: OpcoesMeta): EntradaMeta {
+  if (!origemDoSite(c.site)) {
+    throw new Error('Site sem domínio: defina o domínio do site no painel antes de construir (canonical e og:url precisam de URL absoluta).');
+  }
   const sufixo = ` | ${c.site.nome}`;
   const titulo = c.titulo.replace(/\s+/g, ' ').trim();
   const title = titulo.length + sufixo.length <= MAX_TITULO ? `${titulo}${sufixo}` : cortar(titulo, MAX_TITULO);
@@ -53,16 +61,16 @@ export function metaTags(c: OpcoesMeta): EntradaMeta {
   const locale = (c.site.idioma || 'pt-BR').replace('-', '_');
 
   const meta: EntradaMeta['meta'] = [
-    { name: 'description', content: descricao },
+    ...(descricao ? [{ name: 'description', content: descricao }] : []),
     { property: 'og:title', content: title },
-    { property: 'og:description', content: descricao },
+    ...(descricao ? [{ property: 'og:description', content: descricao }] : []),
     { property: 'og:type', content: c.tipo },
     { property: 'og:url', content: canonical },
     { property: 'og:site_name', content: c.site.nome },
     { property: 'og:locale', content: locale },
     { name: 'twitter:card', content: c.imagem ? 'summary_large_image' : 'summary' },
     { name: 'twitter:title', content: title },
-    { name: 'twitter:description', content: descricao },
+    ...(descricao ? [{ name: 'twitter:description', content: descricao }] : []),
   ];
   if (c.imagem) {
     const img = urlAbsoluta(c.site, c.imagem);

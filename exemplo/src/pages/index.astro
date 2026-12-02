@@ -1,0 +1,17 @@
+---
+import Base from '@brunofaria/site-base/componentes/Base.astro';
+import ChamadaWhatsApp from '@brunofaria/site-base/componentes/ChamadaWhatsApp.astro';
+import ListaPosts from '@brunofaria/site-base/componentes/ListaPosts.astro';
+import { postsOrdenados } from '@brunofaria/site-base/rotas';
+import { siteAtual } from '@brunofaria/site-base/site';
+
+const sp = await siteAtual();
+const ultimos = postsOrdenados(sp).slice(0, 3);
+---
+<Base site={sp.site} conteudo={sp} titulo={sp.site.nome} descricao={String(sp.site.dados_negocio.descricao ?? '')} url="/">
+  <h1>{sp.site.nome}</h1>
+  <p>{sp.site.dados_negocio.descricao}</p>
+  <ChamadaWhatsApp site={sp.site} />
+  {ultimos.length > 0 && <h2>Últimos artigos</h2>}
+  <ListaPosts posts={ultimos} />
+</Base>

@@ -19,10 +19,15 @@ function validar(dados: unknown): SitePublicado {
   if (!dados || typeof dados !== 'object' || Array.isArray(dados)) throw falha('resposta inesperada');
   const d = dados as Partial<SitePublicado>;
   if (!d.site || typeof d.site !== 'object') throw falha('resposta sem o campo "site"');
+  const removidos = Array.isArray(d.removidos) ? d.removidos : [];
+  const fora = new Set(removidos);
   return {
     ...(d as SitePublicado),
-    conteudos: Array.isArray(d.conteudos) ? d.conteudos : [],
-    removidos: Array.isArray(d.removidos) ? d.removidos : [],
+    // Defesa: o que está em `removidos` (ou, se vier `status`, não está publicado) nunca é gerado, mesmo que o banco devolva o conteúdo.
+    conteudos: (Array.isArray(d.conteudos) ? d.conteudos : []).filter(
+      (c) => !fora.has(c.slug) && ((c as { status?: string }).status ?? 'publicado') === 'publicado',
+    ),
+    removidos,
     redirecionamentos: Array.isArray(d.redirecionamentos) ? d.redirecionamentos : [],
   };
 }

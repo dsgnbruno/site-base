@@ -1,0 +1,19 @@
+---
+import type { Faq } from '../src/tipos.ts';
+
+interface Props {
+  itens?: Faq[] | null;
+}
+const itens = (Astro.props.itens ?? []).filter((f) => f && f.pergunta && f.resposta);
+---
+{itens.length > 0 && (
+  <section aria-labelledby="faq-titulo">
+    <h2 id="faq-titulo">Perguntas frequentes</h2>
+    {itens.map((f) => (
+      <details>
+        <summary>{f.pergunta}</summary>
+        <p>{f.resposta}</p>
+      </details>
+    ))}
+  </section>
+)}

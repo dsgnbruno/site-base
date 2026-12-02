@@ -1,0 +1,13 @@
+{
+  "name": "site-exemplo",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "astro build"
+  },
+  "dependencies": {
+    "@astrojs/vercel": "9.0.5",
+    "@brunofaria/site-base": "file:..",
+    "astro": "5.18.2"
+  }
+}

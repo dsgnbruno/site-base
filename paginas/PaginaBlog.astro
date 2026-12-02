@@ -1,0 +1,35 @@
+---
+import Base from '../componentes/Base.astro';
+import Breadcrumb from '../componentes/Breadcrumb.astro';
+import ListaPosts from '../componentes/ListaPosts.astro';
+import { paginasDoBlog } from '../src/rotas.ts';
+import { jsonLdBreadcrumb, urlAbsoluta } from '../src/seo.ts';
+import { siteAtual } from '../src/site.ts';
+
+interface Props {
+  /** Número da página (1 = /blog; 2 em diante = /blog/pagina/N). */
+  pagina?: number;
+}
+const numero = Astro.props.pagina ?? 1;
+const sp = await siteAtual();
+const site = sp.site;
+const paginas = paginasDoBlog(sp);
+const atual = paginas[numero - 1] ?? paginas[0];
+const caminho = (n: number) => (n === 1 ? '/blog' : `/blog/pagina/${n}`);
+const migalhas = [
+  { nome: 'Início', url: urlAbsoluta(site, '/') + '/' },
+  { nome: 'Blog', url: urlAbsoluta(site, '/blog') },
+];
+const titulo = atual.numero === 1 ? 'Blog' : `Blog, página ${atual.numero}`;
+---
+<Base site={site} conteudo={sp} titulo={titulo} descricao={`Artigos e novidades de ${site.nome}.`} url={caminho(atual.numero)} jsonld={[jsonLdBreadcrumb(migalhas)]}>
+  <Breadcrumb itens={migalhas} />
+  <h1>{titulo}</h1>
+  {atual.posts.length === 0 ? <p>Ainda não há artigos publicados.</p> : <ListaPosts posts={atual.posts} />}
+  {atual.total > 1 && (
+    <nav class="paginacao" aria-label="Páginas do blog">
+      {atual.numero > 1 ? <a href={caminho(atual.numero - 1)} rel="prev">← Mais novos</a> : <span />}
+      {atual.numero < atual.total ? <a href={caminho(atual.numero + 1)} rel="next">Mais antigos →</a> : <span />}
+    </nav>
+  )}
+</Base>

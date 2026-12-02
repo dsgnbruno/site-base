@@ -1,0 +1,12 @@
+---
+import type { SitePublicado } from '../src/tipos.ts';
+
+interface Props {
+  site: SitePublicado['site'];
+  texto?: string;
+}
+const { site, texto = 'Olá! Gostaria de agendar um atendimento.' } = Astro.props;
+const numero = String(site.dados_negocio?.whatsapp ?? '').replace(/\D/g, '');
+const href = numero ? `https://wa.me/${numero}?text=${encodeURIComponent(texto)}` : '';
+---
+{href && <p><a class="botao" href={href} target="_blank" rel="noopener">Falar no WhatsApp</a></p>}

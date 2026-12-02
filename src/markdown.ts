@@ -27,6 +27,18 @@ md.renderer.rules.link_open = (tokens, i, opcoes, env, self) => {
   return abrirLink ? abrirLink(tokens, i, opcoes, env, self) : self.renderToken(tokens, i, opcoes);
 };
 
+// A página já tem o seu h1 (o título): `#` no corpo vira h2 para sobrar um único h1.
+const abrirTitulo = md.renderer.rules.heading_open;
+md.renderer.rules.heading_open = (tokens, i, opcoes, env, self) => {
+  if (tokens[i].tag === 'h1') tokens[i].tag = 'h2';
+  return abrirTitulo ? abrirTitulo(tokens, i, opcoes, env, self) : self.renderToken(tokens, i, opcoes);
+};
+const fecharTitulo = md.renderer.rules.heading_close;
+md.renderer.rules.heading_close = (tokens, i, opcoes, env, self) => {
+  if (tokens[i].tag === 'h1') tokens[i].tag = 'h2';
+  return fecharTitulo ? fecharTitulo(tokens, i, opcoes, env, self) : self.renderToken(tokens, i, opcoes);
+};
+
 export function renderizarMarkdown(texto: string): string {
   return md.render(texto ?? '');
 }

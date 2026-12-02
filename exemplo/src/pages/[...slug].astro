@@ -1,0 +1,10 @@
+---
+import PaginaConteudo from '@brunofaria/site-base/paginas/PaginaConteudo.astro';
+import { caminhosConteudo } from '@brunofaria/site-base/rotas';
+import { siteAtual } from '@brunofaria/site-base/site';
+
+export async function getStaticPaths() {
+  return caminhosConteudo(await siteAtual());
+}
+---
+<PaginaConteudo {...Astro.props} />

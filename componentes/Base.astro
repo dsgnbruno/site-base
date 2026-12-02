@@ -1,0 +1,74 @@
+---
+import { jsonLdNegocio, metaTags, serializarJsonLd } from '../src/seo.ts';
+import { scriptRastreador } from '../src/rastreador.ts';
+import { cssDoTema, urlFontes } from '../src/tema.ts';
+import type { SitePublicado } from '../src/tipos.ts';
+import Cabecalho from './Cabecalho.astro';
+import Rodape from './Rodape.astro';
+
+interface Props {
+  site: SitePublicado['site'];
+  conteudo?: SitePublicado;
+  titulo: string;
+  descricao?: string | null;
+  url?: string;
+  tipo?: 'website' | 'article';
+  imagem?: string;
+  publicadoEm?: string;
+  jsonld?: object[];
+  negocio?: boolean;
+  noindex?: boolean;
+  rastrear?: boolean;
+}
+const { site, conteudo, titulo, descricao, url, tipo = 'website', imagem, publicadoEm, jsonld = [], negocio = true, noindex = false, rastrear = true } = Astro.props;
+const meta = metaTags({ titulo, descricao: descricao ?? '', url: url ?? Astro.url.pathname, tipo, imagem, publicadoEm, site });
+const blocos = [...(negocio ? [jsonLdNegocio(site)] : []), ...jsonld];
+const fontes = urlFontes(site.tema ?? {});
+const css = cssDoTema(site.tema ?? {});
+---
+<!doctype html>
+<html lang={site.idioma || 'pt-BR'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{meta.title}</title>
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={meta.canonical} />}
+    {meta.meta.map((m) => (m.name ? <meta name={m.name} content={m.content} /> : <meta property={m.property} content={m.content} />))}
+    {fontes && <link rel="preconnect" href="https://fonts.googleapis.com" />}
+    {fontes && <link rel="stylesheet" href={fontes} />}
+    <style set:html={css}></style>
+    <style is:global>
+      *{box-sizing:border-box}
+      body{margin:0;background:var(--cor-fundo);color:var(--cor-texto);font:1rem/1.65 var(--fonte-corpo)}
+      h1,h2,h3{font-family:var(--fonte-titulo);line-height:1.25}
+      a{color:var(--cor-primaria)}
+      img{max-width:100%;height:auto}
+      .conteiner{max-width:46rem;margin:0 auto;padding:0 1rem}
+      .cabecalho{border-bottom:1px solid var(--cor-destaque)}
+      .cabecalho .conteiner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1.5rem;padding-top:.75rem;padding-bottom:.75rem}
+      .cabecalho nav ul{display:flex;flex-wrap:wrap;gap:.25rem 1.25rem;list-style:none;margin:0;padding:0}
+      .cabecalho a{text-decoration:none}
+      .marca{font-weight:700;color:var(--cor-texto)!important}
+      main{padding:1.5rem 0 3rem}
+      .rodape{background:var(--cor-destaque);padding:1.5rem 0;font-size:.9rem}
+      .botao{display:inline-block;background:var(--cor-primaria);color:var(--cor-fundo);padding:.7rem 1.25rem;border-radius:.4rem;text-decoration:none;font-weight:600}
+      .migalhas ol{display:flex;flex-wrap:wrap;gap:.25rem;list-style:none;padding:0;margin:0 0 1rem;font-size:.9rem}
+      .migalhas li+li::before{content:"›";margin-right:.25rem}
+      details{border-bottom:1px solid var(--cor-destaque);padding:.6rem 0}
+      summary{cursor:pointer;font-weight:600}
+      .lista-posts{list-style:none;padding:0}
+      .lista-posts li{margin:0 0 1.25rem}
+      .lista-posts time{font-size:.85rem;opacity:.75}
+      .paginacao{display:flex;justify-content:space-between;margin-top:2rem}
+    </style>
+    {blocos.map((b) => <script type="application/ld+json" set:html={serializarJsonLd(b)} />)}
+    {rastrear && <script is:inline set:html={scriptRastreador(site.slug)} />}
+  </head>
+  <body>
+    <Cabecalho site={site} conteudo={conteudo} />
+    <main>
+      <div class="conteiner"><slot /></div>
+    </main>
+    <Rodape site={site} />
+  </body>
+</html>

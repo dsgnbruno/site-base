@@ -1,10 +1,64 @@
-import type { Conteudo, SitePublicado } from './tipos.ts';
+import type { Conteudo, SitePublicado, TipoConteudo } from './tipos.ts';
 
-/** Um caminho por conteúdo publicado que não é página personalizada (essas vivem no código do site). */
-export function caminhosEstaticos(sp: SitePublicado): { params: { slug: string }; props: { conteudo: Conteudo } }[] {
+export const POSTS_POR_PAGINA = 12;
+
+type Caminho = { params: { slug: string }; props: { conteudo: Conteudo } };
+
+/** Um caminho por conteúdo publicado que não é página personalizada (essas vivem no código do site); `tipos` restringe. */
+export function caminhosEstaticos(sp: SitePublicado, tipos?: TipoConteudo[]): Caminho[] {
   return sp.conteudos
-    .filter((c) => !c.personalizada)
+    .filter((c) => !c.personalizada && (!tipos || tipos.includes(c.tipo)))
     .map((c) => ({ params: { slug: c.slug }, props: { conteudo: c } }));
+}
+
+/** Rota `[...slug]`: só institucional e serviço local (os posts têm as rotas do blog). */
+export function caminhosConteudo(sp: SitePublicado): Caminho[] {
+  return caminhosEstaticos(sp, ['institucional', 'servico_local']);
+}
+
+/** Rota `blog/[...slug]`: o slug do post no banco é `blog/{x}`; o parâmetro da rota é só `{x}`. */
+export function caminhosPosts(sp: SitePublicado): Caminho[] {
+  return caminhosEstaticos(sp, ['post']).map((c) => {
+    if (!c.params.slug.startsWith('blog/')) {
+      throw new Error(`Post com endereço fora de blog/: "${c.params.slug}". Corrija o endereço no painel.`);
+    }
+    return { params: { slug: c.params.slug.slice('blog/'.length) }, props: c.props };
+  });
+}
+
+/** Rota `capas/[...slug].png`: conteúdos sem `capa_url` recebem uma capa gerada. */
+export function caminhosCapas(sp: SitePublicado): Caminho[] {
+  return sp.conteudos.filter((c) => !c.capa_url).map((c) => ({ params: { slug: c.slug }, props: { conteudo: c } }));
+}
+
+export function postsOrdenados(sp: SitePublicado): Conteudo[] {
+  return sp.conteudos
+    .filter((c) => c.tipo === 'post')
+    .map((c, i) => ({ c, i }))
+    .sort((a, b) => (b.c.publicado_em ?? '').localeCompare(a.c.publicado_em ?? '') || a.i - b.i)
+    .map((x) => x.c);
+}
+
+export interface PaginaDoBlog {
+  numero: number;
+  total: number;
+  posts: Conteudo[];
+}
+
+/** Páginas do blog (12 por página, mais novos primeiro). Sempre há ao menos a página 1. */
+export function paginasDoBlog(sp: SitePublicado): PaginaDoBlog[] {
+  const posts = postsOrdenados(sp);
+  const total = Math.max(1, Math.ceil(posts.length / POSTS_POR_PAGINA));
+  return Array.from({ length: total }, (_, i) => ({
+    numero: i + 1,
+    total,
+    posts: posts.slice(i * POSTS_POR_PAGINA, (i + 1) * POSTS_POR_PAGINA),
+  }));
+}
+
+/** Endereço da capa: a própria `capa_url` ou a gerada em `/capas/{slug}.png`. */
+export function urlDaCapa(c: Conteudo): string {
+  return c.capa_url || `/capas/${c.slug}.png`;
 }
 
 function normalizar(t: string | null | undefined): string {
@@ -61,4 +115,11 @@ export function relacionados(sp: SitePublicado, conteudo: Conteudo, n = 3): Cont
     outros.forEach(usar);
   }
   return escolhidos.slice(0, Math.max(0, n));
+}
+
+/** Páginas do blog para a rota `blog/pagina/[n]` (a página 1 é `/blog`). */
+export function caminhosPaginasBlog(sp: SitePublicado): { params: { n: string }; props: { pagina: number } }[] {
+  return paginasDoBlog(sp)
+    .filter((p) => p.numero > 1)
+    .map((p) => ({ params: { n: String(p.numero) }, props: { pagina: p.numero } }));
 }

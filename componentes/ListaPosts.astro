@@ -1,0 +1,18 @@
+---
+import type { Conteudo } from '../src/tipos.ts';
+
+interface Props {
+  posts: Conteudo[];
+}
+const { posts } = Astro.props;
+const data = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }) : '');
+---
+<ul class="lista-posts">
+  {posts.map((p) => (
+    <li>
+      <h2><a href={`/${p.slug}`}>{p.titulo}</a></h2>
+      {p.publicado_em && <time datetime={p.publicado_em}>{data(p.publicado_em)}</time>}
+      {p.descricao && <p>{p.descricao}</p>}
+    </li>
+  ))}
+</ul>

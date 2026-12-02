@@ -1,0 +1,21 @@
+---
+import type { SitePublicado } from '../src/tipos.ts';
+
+interface Props {
+  site: SitePublicado['site'];
+}
+const { site } = Astro.props;
+const d = site.dados_negocio ?? {};
+const e = d.endereco;
+const endereco = e ? [e.rua, [e.cidade, e.uf].filter(Boolean).join(' - ')].filter(Boolean).join(', ') : '';
+const ano = new Date().getFullYear();
+---
+<footer class="rodape">
+  <div class="conteiner">
+    <p><strong>{site.nome}</strong></p>
+    {endereco && <p>{endereco}</p>}
+    {d.telefone && <p><a href={`tel:${String(d.telefone).replace(/[^\d+]/g, '')}`}>{d.telefone}</a></p>}
+    {d.email && <p><a href={`mailto:${d.email}`}>{d.email}</a></p>}
+    <p>© {ano} {site.nome}</p>
+  </div>
+</footer>

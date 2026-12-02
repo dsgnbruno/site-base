@@ -1,0 +1,10 @@
+---
+import PaginaBlog from '@brunofaria/site-base/paginas/PaginaBlog.astro';
+import { caminhosPaginasBlog } from '@brunofaria/site-base/rotas';
+import { siteAtual } from '@brunofaria/site-base/site';
+
+export async function getStaticPaths() {
+  return caminhosPaginasBlog(await siteAtual());
+}
+---
+<PaginaBlog {...Astro.props} />

@@ -1,7 +1,7 @@
 {
   "name": "@brunofaria/site-base",
-  "version": "0.1.0",
-  "description": "Base dos sites de clientes: leitura do conteúdo, Markdown seguro e SEO.",
+  "version": "0.2.0",
+  "description": "Base dos sites de clientes: leitura do conteúdo, layout, blog, SEO, sitemap, capas e páginas removidas.",
   "type": "module",
   "license": "UNLICENSED",
   "repository": {
@@ -12,12 +12,21 @@
     "node": ">=20.19"
   },
   "exports": {
-    "./tipos": "./src/tipos.ts",
+    "./capa": "./src/capa.ts",
     "./carregar": "./src/carregar.ts",
-    "./markdown": "./src/markdown.ts",
-    "./seo": "./src/seo.ts",
-    "./rotas": "./src/rotas.ts",
     "./componentes/*": "./componentes/*",
+    "./integracao": "./src/integracao.ts",
+    "./llms": "./src/llms.ts",
+    "./markdown": "./src/markdown.ts",
+    "./paginas/*": "./paginas/*",
+    "./rastreador": "./src/rastreador.ts",
+    "./robots": "./src/robots.ts",
+    "./rotas": "./src/rotas.ts",
+    "./seo": "./src/seo.ts",
+    "./site": "./src/site.ts",
+    "./sitemap": "./src/sitemap.ts",
+    "./tema": "./src/tema.ts",
+    "./tipos": "./src/tipos.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -31,16 +40,24 @@
     "tipos": "tsc --noEmit"
   },
   "dependencies": {
-    "markdown-it": "14.3.3"
+    "markdown-it": "14.3.3",
+    "sharp": "0.34.5"
   },
   "peerDependencies": {
-    "astro": ">=5.18.2 <6"
+    "astro": ">=5.18.2 <6",
+    "@astrojs/vercel": ">=9.0.5 <10"
   },
   "devDependencies": {
+    "@astrojs/vercel": "9.0.5",
     "@types/markdown-it": "14.2.0",
     "@types/node": "22.20.5",
     "astro": "5.18.2",
     "typescript": "6.0.3",
     "vitest": "4.1.12"
+  },
+  "peerDependenciesMeta": {
+    "@astrojs/vercel": {
+      "optional": true
+    }
   }
 }

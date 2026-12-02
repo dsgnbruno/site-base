@@ -1,0 +1,30 @@
+---
+import { urlPermitida } from '../src/markdown.ts';
+import { siteAtual } from '../src/site.ts';
+import { linksDoTema } from '../src/tema.ts';
+import type { SitePublicado } from '../src/tipos.ts';
+
+interface Props {
+  site: SitePublicado['site'];
+  conteudo?: SitePublicado;
+}
+const { site } = Astro.props;
+const sp = Astro.props.conteudo ?? (await siteAtual());
+const paginas = sp.conteudos
+  .filter((c) => c.tipo === 'institucional' && c.no_menu)
+  .sort((a, b) => a.ordem - b.ordem)
+  .map((c) => ({ texto: c.titulo, url: `/${c.slug}` }));
+const itens = [...paginas, ...linksDoTema(site.tema ?? {})].filter((i) => urlPermitida(i.url));
+const temPosts = sp.conteudos.some((c) => c.tipo === 'post');
+if (temPosts && !itens.some((i) => i.url === '/blog')) itens.push({ texto: 'Blog', url: '/blog' });
+---
+<header class="cabecalho">
+  <div class="conteiner">
+    <a class="marca" href="/">{site.nome}</a>
+    <nav aria-label="Principal">
+      <ul>
+        {itens.map((i) => <li><a href={i.url}>{i.texto}</a></li>)}
+      </ul>
+    </nav>
+  </div>
+</header>

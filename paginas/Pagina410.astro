@@ -1,0 +1,11 @@
+---
+import Base from '../componentes/Base.astro';
+import { siteAtual } from '../src/site.ts';
+
+const sp = await siteAtual();
+---
+<Base site={sp.site} conteudo={sp} titulo="Página removida" descricao="Esta página foi removida." url="/410.html" negocio={false} noindex={true} rastrear={false}>
+  <h1>Esta página foi removida</h1>
+  <p>O endereço que você acessou não existe mais.</p>
+  <p><a class="botao" href="/">Ir para o início</a></p>
+</Base>

@@ -1,0 +1,43 @@
+---
+import Base from '../componentes/Base.astro';
+import Breadcrumb from '../componentes/Breadcrumb.astro';
+import ChamadaWhatsApp from '../componentes/ChamadaWhatsApp.astro';
+import Faq from '../componentes/Faq.astro';
+import { renderizarMarkdown, urlPermitida } from '../src/markdown.ts';
+import { relacionados, urlDaCapa } from '../src/rotas.ts';
+import { jsonLdArtigo, jsonLdBreadcrumb, jsonLdFaq, urlAbsoluta } from '../src/seo.ts';
+import { siteAtual } from '../src/site.ts';
+import type { Conteudo } from '../src/tipos.ts';
+
+interface Props {
+  conteudo: Conteudo;
+}
+const { conteudo: c } = Astro.props;
+const sp = await siteAtual();
+const site = sp.site;
+const migalhas = [
+  { nome: 'Início', url: urlAbsoluta(site, '/') + '/' },
+  { nome: 'Blog', url: urlAbsoluta(site, '/blog') },
+  { nome: c.titulo, url: urlAbsoluta(site, c.slug) },
+];
+const jsonld = [jsonLdArtigo(c, site), jsonLdBreadcrumb(migalhas), jsonLdFaq(c.faq)].filter((x): x is Record<string, unknown> => !!x);
+const capa = c.capa_url && !urlPermitida(c.capa_url) ? '' : urlDaCapa(c);
+const outros = relacionados(sp, c, 3);
+const data = c.publicado_em ? new Date(c.publicado_em).toLocaleDateString('pt-BR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }) : '';
+---
+<Base site={site} conteudo={sp} titulo={c.titulo} descricao={c.descricao} url={`/${c.slug}`} tipo="article" imagem={capa} publicadoEm={c.publicado_em ?? undefined} jsonld={jsonld} negocio={false}>
+  <Breadcrumb itens={migalhas} />
+  <article>
+    <h1>{c.titulo}</h1>
+    {c.publicado_em && <p><time datetime={c.publicado_em}>{data}</time></p>}
+    <div set:html={renderizarMarkdown(c.corpo ?? '')} />
+    <Faq itens={c.faq} />
+    <ChamadaWhatsApp site={site} texto={`Olá! Li o artigo "${c.titulo}" e gostaria de conversar.`} />
+  </article>
+  {outros.length > 0 && (
+    <aside aria-labelledby="rel-titulo">
+      <h2 id="rel-titulo">Leia também</h2>
+      <ul>{outros.map((o) => <li><a href={`/${o.slug}`}>{o.titulo}</a></li>)}</ul>
+    </aside>
+  )}
+</Base>
