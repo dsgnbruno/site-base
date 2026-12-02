@@ -4,15 +4,17 @@ Base compartilhada dos sites de clientes (Astro 5). Traz a camada de dados (leit
 
 ## Instalação
 
-No `package.json` do site (projeto Astro 5, Node 20.19 ou superior):
+No `package.json` do site (projeto Astro 5; testado no Node 22; a Vercel usa a versão configurada no projeto (hoje 26.x)):
 
 ```json
 "dependencies": {
-  "@brunofaria/site-base": "github:dsgnbruno/site-base#v0.2.0",
+  "@brunofaria/site-base": "github:dsgnbruno/site-base#<sha>",
   "@astrojs/vercel": "9.0.5",
   "astro": "5.18.2"
 }
 ```
+
+Fixe sempre o commit completo (`github:dsgnbruno/site-base#<sha>`, 40 caracteres), ou uma tag, se existir (`#v0.2.0`). Para achar o SHA: `git ls-remote https://github.com/dsgnbruno/site-base main` (o último commit de `main`), ou no GitHub, na lista de commits, o botão de copiar o SHA completo; num clone, `git rev-parse HEAD`. Nunca use só `#main`: a construção mudaria sem aviso.
 
 O repositório é público, então a Vercel instala sem token. O pacote é distribuído como fonte (`.ts` e `.astro`); a integração `integracaoSiteBase` configura o Vite para compilá-los a partir de `node_modules` (`vite.ssr.noExternal`). Isso foi verificado com o pacote instalado de um tarball (`npm pack`), não só por symlink: veja `testes/build.test.ts`. `@astrojs/vercel` só é necessário no modo de saída `vercel`.
 
@@ -47,7 +49,7 @@ Páginas que o site cria (copie de `exemplo/src/pages/`; cada uma tem poucas lin
 | `sitemap.xml.ts`, `llms.txt.ts`, `robots.txt.ts` | endpoints que chamam `gerarSitemap`, `gerarLlms`, `gerarRobots` |
 | `capas/[...slug].png.ts` | capa PNG 1200×630 com `pngCapa` (conteúdos sem `capa_url`) |
 
-Nenhuma rota é gerada duas vezes: `[...slug]` não renderiza posts, e o blog só renderiza posts. Páginas feitas no código do site (`personalizada`) não entram em nenhuma rota do pacote; passe os endereços delas em `gerarSitemap(sp, ['/contato'])`.
+Nenhuma rota é gerada duas vezes: `[...slug]` não renderiza posts, e o blog só renderiza posts. Endereços reservados pela base derrubam a construção com erro claro: páginas institucionais/serviço local com slug `blog`, `blog/...`, `capas`, `capas/...` ou `410`, e posts `blog/pagina/...` (colidem com a paginação). Páginas feitas no código do site (`personalizada`) não entram em nenhuma rota do pacote; passe os endereços delas em `gerarSitemap(sp, ['/contato'])`.
 
 A página `/410` (`Pagina410`) é injetada pela integração no modo `vercel` e gravada como arquivo `410.html`, com `noindex`.
 
@@ -77,7 +79,7 @@ O Menu é formado pelas páginas institucionais com `no_menu`, pelos links do te
 
 ```ts
 import { carregarSite, carregarSiteDoAmbiente } from '@brunofaria/site-base/carregar';
-import { siteAtual } from '@brunofaria/site-base/site';               // memoizado por construção
+import { siteAtual } from '@brunofaria/site-base/site';               // reaproveita o conteúdo lido no astro.config (uma leitura por construção)
 import { renderizarMarkdown, urlPermitida } from '@brunofaria/site-base/markdown';
 import { metaTags, serializarJsonLd, jsonLdNegocio, jsonLdArtigo, jsonLdFaq, jsonLdBreadcrumb } from '@brunofaria/site-base/seo';
 import { caminhosEstaticos, caminhosConteudo, caminhosPosts, caminhosPaginasBlog, caminhosCapas, paginasDoBlog, relacionados, urlDaCapa } from '@brunofaria/site-base/rotas';

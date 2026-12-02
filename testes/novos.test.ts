@@ -196,3 +196,30 @@ describe('json-ld seguro', () => {
     expect(serializarJsonLd(jsonLdFaq([{ pergunta: 'a<b', resposta: 'c' }])!)).not.toContain('<');
   });
 });
+
+describe('revisão: slugs reservados', () => {
+  it.each(['blog', 'blog/x', '410', 'capas', 'capas/x'])('página com slug %s falha o build', (slug) => {
+    expect(() => caminhosConteudo(sitePublicado([conteudo({ id: 1, tipo: 'institucional', slug })]))).toThrow(/reservado/);
+    expect(() => caminhosConteudo(sitePublicado([conteudo({ id: 1, tipo: 'servico_local', slug })]))).toThrow(/reservado/);
+  });
+  it('post blog/pagina/<n> falha o build (colide com a paginação)', () => {
+    expect(() => caminhosPosts(sitePublicado([conteudo({ id: 1, slug: 'blog/pagina/2' })]))).toThrow(/pagina/);
+    expect(caminhosPosts(sitePublicado([conteudo({ id: 1, slug: 'blog/paginas-uteis' })])).length).toBe(1);
+  });
+  it('slugs comuns continuam valendo', () => {
+    expect(caminhosConteudo(sitePublicado([conteudo({ id: 1, tipo: 'institucional', slug: 'blogueiros' })])).length).toBe(1);
+  });
+});
+
+describe('revisão: siteAtual reaproveita o conteúdo da integração', () => {
+  it('não lê de novo quando a integração já carregou', async () => {
+    const { integracaoSiteBase } = await import('../src/integracao.ts');
+    const { siteAtual } = await import('../src/site.ts');
+    integracaoSiteBase({ conteudo: sp });
+    try {
+      expect(await siteAtual()).toBe(sp);
+    } finally {
+      delete (globalThis as Record<symbol, unknown>)[Symbol.for('@brunofaria/site-base/conteudo')];
+    }
+  });
+});

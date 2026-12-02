@@ -47,6 +47,14 @@ export function svgCapa(titulo: string, tema: Tema): string {
 
 /** PNG (Buffer) da capa, via sharp. */
 export async function pngCapa(titulo: string, tema: Tema): Promise<Buffer> {
-  const sharp = (await import('sharp')).default;
+  let sharp: typeof import('sharp');
+  try {
+    sharp = (await import('sharp')).default;
+  } catch (e) {
+    throw new Error(
+      `Não foi possível carregar o sharp para gerar a capa PNG (${e instanceof Error ? e.message : String(e)}). ` +
+        'Confira se a dependência "sharp" foi instalada para esta plataforma.',
+    );
+  }
   return sharp(Buffer.from(svgCapa(titulo, tema))).resize(LARGURA, ALTURA).png().toBuffer();
 }

@@ -13,7 +13,13 @@ export function caminhosEstaticos(sp: SitePublicado, tipos?: TipoConteudo[]): Ca
 
 /** Rota `[...slug]`: só institucional e serviço local (os posts têm as rotas do blog). */
 export function caminhosConteudo(sp: SitePublicado): Caminho[] {
-  return caminhosEstaticos(sp, ['institucional', 'servico_local']);
+  const caminhos = caminhosEstaticos(sp, ['institucional', 'servico_local']);
+  for (const c of caminhos) {
+    if (/^(blog|capas)(\/|$)|^410$/.test(c.params.slug)) {
+      throw new Error(`Endereço reservado pela base do site: "${c.params.slug}" (blog, blog/..., capas/... e 410). Troque o endereço no painel.`);
+    }
+  }
+  return caminhos;
 }
 
 /** Rota `blog/[...slug]`: o slug do post no banco é `blog/{x}`; o parâmetro da rota é só `{x}`. */
@@ -21,6 +27,9 @@ export function caminhosPosts(sp: SitePublicado): Caminho[] {
   return caminhosEstaticos(sp, ['post']).map((c) => {
     if (!c.params.slug.startsWith('blog/')) {
       throw new Error(`Post com endereço fora de blog/: "${c.params.slug}". Corrija o endereço no painel.`);
+    }
+    if (/^blog\/pagina(\/|$)/.test(c.params.slug)) {
+      throw new Error(`Post com endereço reservado: "${c.params.slug}" colide com a paginação do blog (blog/pagina/N). Troque o endereço no painel.`);
     }
     return { params: { slug: c.params.slug.slice('blog/'.length) }, props: c.props };
   });

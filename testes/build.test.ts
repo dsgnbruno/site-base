@@ -4,6 +4,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync as writeFileSync_ } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const raiz = resolve(import.meta.dirname, '..');
@@ -43,11 +44,26 @@ afterAll(() => rmSync(tmp, { recursive: true, force: true }));
 
 describe('astro build do exemplo (modo vercel, pacote instalado do tarball)', () => {
   let saida = '';
+  let leituras = -1;
   beforeAll(() => {
-    const r = construir('conteudo.json');
+    // Conta as leituras do arquivo de conteúdo no processo do build (substitui fs/promises.readFile antes de tudo).
+    const contador = join(tmp, 'contador.mjs');
+    writeFileSync_(
+      contador,
+      `import fs from 'node:fs/promises';\nimport { syncBuiltinESMExports } from 'node:module';\n` +
+        `let n = 0; const orig = fs.readFile;\n` +
+        `fs.readFile = function (f, ...r) { if (String(f) === process.env.SITE_CONTEUDO_ARQUIVO) n++; return orig.call(this, f, ...r); };\n` +
+        `syncBuiltinESMExports();\nprocess.on('exit', () => process.stderr.write('LEITURAS_CONTEUDO=' + n + '\\n'));\n`,
+    );
+    const r = construir('conteudo.json', { NODE_OPTIONS: `--import ${pathToFileURL(contador).href}` });
     expect(r.status, r.stdout + r.stderr).toBe(0);
+    leituras = Number(/LEITURAS_CONTEUDO=(\d+)/.exec(r.stderr)?.[1] ?? -1);
     saida = join(site, '.vercel/output/static');
   }, 200_000);
+
+  it('o conteúdo é lido uma única vez por construção (config + páginas)', () => {
+    expect(leituras).toBe(1);
+  });
 
   const paginas = ['index.html', 'sobre/index.html', 'implante-dentario-sao-paulo/index.html', 'blog/index.html', 'blog/dica-01/index.html', 'blog/dica-14/index.html'];
 

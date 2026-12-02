@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { AstroIntegration } from 'astro';
 import { urlPermitida } from './markdown.ts';
+import { CHAVE_CONTEUDO } from './site.ts';
 import type { SitePublicado } from './tipos.ts';
 
 const escRegex = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -49,6 +50,8 @@ async function arquivoPlano410(base: string): Promise<void> {
  */
 export function integracaoSiteBase(opcoes: { conteudo: SitePublicado }): AstroIntegration {
   const sp = opcoes.conteudo;
+  // As páginas (siteAtual) reaproveitam este conteúdo em vez de ler o banco de novo.
+  (globalThis as Record<symbol, unknown>)[CHAVE_CONTEUDO] = sp;
   let raiz = process.cwd();
   return {
     name: '@brunofaria/site-base',
