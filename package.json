@@ -27,6 +27,7 @@
     "./sitemap": "./src/sitemap.ts",
     "./tema": "./src/tema.ts",
     "./tipos": "./src/tipos.ts",
+    "./pasta": "./src/pasta.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -41,11 +42,12 @@
   },
   "dependencies": {
     "markdown-it": "14.3.3",
-    "sharp": "0.34.5"
+    "sharp": "0.34.5",
+    "yaml": "2.8.1"
   },
   "peerDependencies": {
-    "astro": ">=5.18.2 <6",
-    "@astrojs/vercel": ">=9.0.5 <10"
+    "@astrojs/vercel": ">=9.0.5 <10",
+    "astro": ">=5.18.2 <6"
   },
   "devDependencies": {
     "@astrojs/vercel": "9.0.5",

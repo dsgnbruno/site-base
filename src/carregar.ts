@@ -1,4 +1,6 @@
-import { readFile } from 'node:fs/promises';
+import { access, readFile } from 'node:fs/promises';
+import { isAbsolute, join } from 'node:path';
+import { carregarDaPasta } from './pasta.ts';
 import type { SitePublicado } from './tipos.ts';
 
 export interface OpcoesCarregarSite {
@@ -11,11 +13,11 @@ export interface OpcoesCarregarSite {
 const PREFIXO = 'Não foi possível ler o conteúdo do site';
 const TEMPO_LIMITE_MS = 10_000;
 
-function falha(motivo: string): Error {
+export function falha(motivo: string): Error {
   return new Error(`${PREFIXO}: ${motivo}`);
 }
 
-function validar(dados: unknown): SitePublicado {
+export function validar(dados: unknown): SitePublicado {
   if (!dados || typeof dados !== 'object' || Array.isArray(dados)) throw falha('resposta inesperada');
   const d = dados as Partial<SitePublicado>;
   if (!d.site || typeof d.site !== 'object') throw falha('resposta sem o campo "site"');
@@ -62,10 +64,13 @@ export async function carregarSite(o: OpcoesCarregarSite): Promise<SitePublicado
   return validar(dados);
 }
 
-/** Lê de SITE_CONTEUDO_ARQUIVO (JSON) ou, na falta dele, de SUPABASE_URL + SUPABASE_KEY + SITE_BUILD_TOKEN. */
+/**
+ * Ordem: SITE_CONTEUDO_ARQUIVO (JSON) → pasta de conteúdo do repositório (SITE_CONTEUDO_PASTA, padrão "conteudo",
+ * se tiver site.yml) → SUPABASE_URL + SUPABASE_KEY + SITE_BUILD_TOKEN.
+ */
 export async function carregarSiteDoAmbiente(
   env: Record<string, string | undefined> = process.env,
-  opcoes: { fetch?: typeof fetch } = {},
+  opcoes: { fetch?: typeof fetch; raiz?: string } = {},
 ): Promise<SitePublicado> {
   const arquivo = env.SITE_CONTEUDO_ARQUIVO;
   if (arquivo) {
@@ -83,9 +88,12 @@ export async function carregarSiteDoAmbiente(
     }
     return validar(dados);
   }
+  const nomePasta = env.SITE_CONTEUDO_PASTA || 'conteudo';
+  const pasta = isAbsolute(nomePasta) ? nomePasta : join(opcoes.raiz ?? process.cwd(), nomePasta);
+  if (await access(join(pasta, 'site.yml')).then(() => true, () => false)) return carregarDaPasta(pasta);
   const faltam = ['SUPABASE_URL', 'SUPABASE_KEY', 'SITE_BUILD_TOKEN'].filter((n) => !env[n]);
   if (faltam.length) {
-    throw falha(`faltam variáveis de ambiente: ${faltam.join(', ')} (ou defina SITE_CONTEUDO_ARQUIVO)`);
+    throw falha(`faltam variáveis de ambiente: ${faltam.join(', ')} (ou defina SITE_CONTEUDO_ARQUIVO, ou crie conteudo/site.yml)`);
   }
   return carregarSite({
     supabaseUrl: env.SUPABASE_URL!,

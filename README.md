@@ -61,6 +61,7 @@ A página `/410` (`Pagina410`) é injetada pela integração no modo `vercel` e 
 | `SUPABASE_KEY` | chave publicável (pública) |
 | `SITE_BUILD_TOKEN` | token do próprio site (no banco só existe o hash SHA-256) |
 | `SITE_CONTEUDO_ARQUIVO` | opcional: caminho de um JSON com o conteúdo; quando definido, nada é lido do banco (testes e construção offline) |
+| `SITE_CONTEUDO_PASTA` | opcional: pasta do conteúdo no repositório (padrão `conteudo`); se tiver `site.yml`, o site é construído dela e o banco não é lido |
 
 Se a leitura falhar, a função lança `Error('Não foi possível ler o conteúdo do site: <motivo>')` e a construção falha: a Vercel mantém o deploy anterior. Nunca se publica um site com conteúdo vazio por erro. Conteúdo que também esteja em `removidos` (ou com `status` diferente de `publicado`) é descartado na leitura.
 
@@ -94,7 +95,26 @@ import PaginaConteudo from '@brunofaria/site-base/paginas/PaginaConteudo.astro';
 ```
 
 - `carregarSite({ supabaseUrl, chavePublica, token, fetch? })`: `POST {supabaseUrl}/rest/v1/rpc/site_publicado` com `{ "p_token": token }` (tempo limite de 10 s). Lança em erro de rede, HTTP, JSON inválido ou `site` ausente.
-- `carregarSiteDoAmbiente(env = process.env)`: usa `SITE_CONTEUDO_ARQUIVO` ou `SUPABASE_URL` + `SUPABASE_KEY` + `SITE_BUILD_TOKEN`.
+- `carregarSiteDoAmbiente(env = process.env)`: usa `SITE_CONTEUDO_ARQUIVO`; senão a pasta `conteudo/` (se tiver `site.yml`); senão `SUPABASE_URL` + `SUPABASE_KEY` + `SITE_BUILD_TOKEN`.
+- `carregarDaPasta(pasta)` (`@brunofaria/site-base/pasta`): lê o conteúdo de arquivos do repositório.
+
+### Conteúdo em arquivos (`conteudo/`)
+
+```
+conteudo/site.yml                    site (slug, nome, dominio, tema, dados_negocio, idioma, modo_saida) e perfil_publico
+conteudo/perfil.yml                  perfil do cliente, usado pelas skills (não entra no site)
+conteudo/institucional/sobre.md      um arquivo por página; a barra do endereço vira __ no nome
+conteudo/servico_local/servicos__limpeza.md
+conteudo/post/blog__dicas.md
+conteudo/redirecionamentos.yml       - { de: /antigo, para: /novo }
+```
+
+Cada `.md` tem um cabeçalho YAML entre linhas `---` e o corpo em Markdown. Campos: `titulo` (obrigatório),
+`descricao`, `slug` (opcional; padrão = nome do arquivo), `capa_url`, `faq` (lista de `pergunta`/`resposta`),
+`palavra_chave`, `servico`, `cidade`, `personalizada`, `no_menu`, `ordem`, `relacionado` (slug de outro conteúdo),
+`publicado_em`, `atualizado_em`, `idioma`, `ativo` (padrão `true`; `false` = página removida, responde como
+removida) e `rascunho` (padrão `false`; `true` = não é gerado). Cabeçalho inválido ou sem `titulo` para a
+construção com o nome do arquivo (a Vercel mantém o deploy anterior).
 - `renderizarMarkdown(md)`: `markdown-it` com `html: false`, `linkify`, `typographer`. Só links http(s), `mailto:`, `tel:`, relativos e `#`; externos com `rel="noopener"` e `target="_blank"`. `#` no corpo vira `h2` (a página já tem o seu `h1`).
 - `metaTags({ titulo, descricao, url, imagem?, tipo, publicadoEm?, site })`: `{ title, meta, canonical }`; título até 60, descrição até 155 (sem a meta quando vazia). **Lança se o site não tem `dominio`.**
 - `serializarJsonLd(obj)`: JSON com `<` escapado; usado em todo `<script type="application/ld+json">`.
